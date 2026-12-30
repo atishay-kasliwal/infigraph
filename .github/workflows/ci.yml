@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, ci/windows-bash-test]
     paths-ignore: ['**.md', 'docs/**', 'blog/**']
   pull_request:
     branches: [main]
@@ -39,7 +39,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest, windows-latest]
+        os: [windows-latest]
+        shell: [bash]
         shard:
           - name: core
             test: -p infigraph-core
@@ -48,6 +49,13 @@ jobs:
           # Everything else; this shard also runs Clippy and saves the build cache.
           - name: rest
             test: --workspace --exclude infigraph-core --exclude infigraph-mcp
+        include:
+          # Control: same build from the default shell.
+          - os: windows-latest
+            shell: pwsh
+            shard:
+              name: control
+              test: -p infigraph-core --no-run
     steps:
       - uses: actions/checkout@v4
       - name: Free disk space (Ubuntu)
@@ -98,6 +106,8 @@ jobs:
           cache-on-failure: true
       - name: Clippy
         if: matrix.shard.name == 'rest'
+        shell: bash
         run: cargo clippy --all-targets -- -D warnings
       - name: Test
+        shell: ${{ matrix.shell }}
         run: cargo test ${{ matrix.shard.test }}
