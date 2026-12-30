@@ -36,6 +36,9 @@ jobs:
   check:
     name: Check (${{ matrix.os }}, ${{ matrix.shard.name }})
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     strategy:
       fail-fast: false
       matrix:
@@ -106,8 +109,6 @@ jobs:
           cache-on-failure: true
       - name: Clippy
         if: matrix.shard.name == 'rest'
-        shell: bash
         run: cargo clippy --all-targets -- -D warnings
       - name: Test
-        shell: ${{ matrix.shell }}
         run: cargo test ${{ matrix.shard.test }}
